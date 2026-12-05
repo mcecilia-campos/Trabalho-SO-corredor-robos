@@ -1,0 +1,6 @@
+# Executavel e arquivos compilados
+corredor
+*.o
+
+# Arquivos compactados de entrega
+*.zip
