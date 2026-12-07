@@ -32,7 +32,8 @@ static int podeEntrar(Corredor *c, int sentido) {
 
 // Acorda até 'qtd' robôs que estão dormindo na fila escolhida
 static void acordarFila(pthread_cond_t *fila, int qtd) {
-    for (int i = 0; i < qtd; i++) {
+    int i;
+    for (i = 0; i < qtd; i++) {
         pthread_cond_signal(fila);
     }
 }

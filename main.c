@@ -37,14 +37,15 @@ int main(int argc, char *argv[]) {
         return 1;
     }
 
+    int i;
     // 3. Cria cada robô e dispara sua thread
-    for (int i = 0; i < qtd_robos; i++) {
+    for (i = 0; i < qtd_robos; i++) {
         Robo *r = criarRobo(i + 1, &corredor);
         pthread_create(&threads[i], NULL, executarRobo, r);
     }
 
     // 4. Espera todas as threads terminarem a travessia
-    for (int i = 0; i < qtd_robos; i++) {
+    for (i = 0; i < qtd_robos; i++) {
         pthread_join(threads[i], NULL);
     }
 
