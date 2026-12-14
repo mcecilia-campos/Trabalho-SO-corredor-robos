@@ -12,16 +12,23 @@
 #define BA 2
 
 typedef struct {
-    int dentro;          // Quantos robôs estão no corredor agora (0 a 3)
-    int sentido;         // LIVRE, AB ou BA
-    int espera_AB;       // Quantos robôs estão esperando para ir A -> B
-    int espera_BA;       // Quantos robôs estão esperando para ir B -> A
-    int passaram;        // Conta quantos passaram seguidos (evita fome/starvation)
+    // Variáveis de controle de sentido e filas (protegidas por 'trava')
+    int dentro;              // Quantos robôs estão autorizados no corredor (0 a 3)
+    int sentido;             // LIVRE, AB ou BA
+    int espera_AB;           // Quantos robôs aguardam para ir A -> B
+    int espera_BA;           // Quantos robôs aguardam para ir B -> A
+    int passaram;            // Quantos passaram seguidos neste sentido (evita starvation)
 
-    pthread_mutex_t trava;    // Garante que só 1 thread mexa nos números por vez
-    pthread_cond_t fila_AB;   // Onde os robôs A -> B dormem esperando a vez
-    pthread_cond_t fila_BA;   // Onde os robôs B -> A dormem esperando a vez
-    sem_t vagas;              // Semáforo com 3 vagas para limitar o corredor
+    // Estrutura compartilhada de ocupação física (protegida por 'sem_dados')
+    int posicoes[MAX_ROBOS]; // ID do robô em cada uma das 3 posições (0 = vaga livre)
+    int total_concluidos;    // Total de robôs que concluíram a travessia
+
+    // Primitivas de sincronização
+    pthread_mutex_t trava;   // Exclusão mútua para controle de sentido e filas
+    pthread_cond_t fila_AB;  // Variável de condição para robôs A -> B
+    pthread_cond_t fila_BA;  // Variável de condição para robôs B -> A
+    sem_t vagas;             // Semáforo contador com 3 vagas físicas do corredor
+    sem_t sem_dados;         // Semáforo binário para proteger posicoes[] e total_concluidos
 } Corredor;
 
 // Funções para iniciar e limpar o corredor
