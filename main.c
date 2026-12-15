@@ -7,7 +7,7 @@
 #include "robo.h"
 
 int main(int argc, char *argv[]) {
-    // Valida se a quantidade de robôs foi informada na linha de comando
+   
     if (argc != 2) {
         fprintf(stderr, "Uso: %s <quantidade_de_robos>\n", argv[0]);
         return EXIT_FAILURE;
@@ -19,18 +19,15 @@ int main(int argc, char *argv[]) {
         return EXIT_FAILURE;
     }
 
-    // Semente usada apenas na thread principal para gerar sementes individuais em criarRobo()
     srand((unsigned int) time(NULL));
 
     printf("=========================================\n");
     printf("SISTEMA DE CONTROLE DO CORREDOR\n");
     printf("=========================================\n\n");
 
-    // 1. Inicializa o corredor compartilhado
     Corredor corredor;
     iniciarCorredor(&corredor);
 
-    // 2. Aloca dinamicamente o vetor de threads
     pthread_t *threads = malloc((size_t) qtd_robos * sizeof(pthread_t));
     if (threads == NULL) {
         perror("Erro ao alocar memória para as threads");
@@ -38,7 +35,6 @@ int main(int argc, char *argv[]) {
         return EXIT_FAILURE;
     }
 
-    // 3. Cria os robôs verificando se pthread_create() obteve sucesso
     int criadas = 0;
     int houve_erro = 0;
 
@@ -48,7 +44,7 @@ int main(int argc, char *argv[]) {
 
         if (erro != 0) {
             fprintf(stderr, "Erro ao criar thread do robô %d: %s\n", i + 1, strerror(erro));
-            free(r); // Libera a struct cuja thread não chegou a iniciar
+            free(r);
             houve_erro = 1;
             break;
         }
@@ -56,14 +52,12 @@ int main(int argc, char *argv[]) {
         criadas++;
     }
 
-    // 4. Aguarda a finalização de todas as threads que foram criadas
     for (int i = 0; i < criadas; i++) {
         pthread_join(threads[i], NULL);
     }
 
     printf("[SISTEMA] %d de %d robôs finalizaram a travessia.\n", criadas, qtd_robos);
 
-    // 5. Libera memória e destrói mutex, semáforos e variáveis de condição
     free(threads);
     limparCorredor(&corredor);
 

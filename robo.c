@@ -14,10 +14,8 @@ Robo* criarRobo(int id, Corredor *corredor) {
     r->id = id;
     r->corredor = corredor;
 
-    // Gera uma semente única para esta thread (criarRobo roda na thread principal)
     r->seed = (unsigned int) rand();
 
-    // Sorteia o sentido: AB (1) ou BA (2) usando rand_r()
     if (rand_r(&r->seed) % 2 == 0) {
         r->sentido = AB;
     } else {
@@ -28,13 +26,13 @@ Robo* criarRobo(int id, Corredor *corredor) {
 }
 
 void aguardarEntrada(unsigned int *seed) {
-    // Espera um tempo aleatório entre 100ms e 500ms antes de pedir passagem
+    // Espera um tempo aleatório entre 100ms e 500ms
     int tempo = (rand_r(seed) % 401 + 100) * 1000;
     usleep((useconds_t) tempo);
 }
 
 void moverRobo(unsigned int *seed) {
-    // Simula o deslocamento pelo corredor (entre 100ms e 300ms)
+    // deslocamento pelo corredor entre 100ms e 300ms
     int tempo = (rand_r(seed) % 201 + 100) * 1000;
     usleep((useconds_t) tempo);
 }

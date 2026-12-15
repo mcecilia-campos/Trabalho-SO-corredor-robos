@@ -1,28 +1,26 @@
 #include <stdio.h>
 #include "corredor.h"
 
-// Converte o número do sentido em texto para imprimir na tela
+
 static const char* textoSentido(int sentido) {
     if (sentido == AB) return "A -> B";
     if (sentido == BA) return "B -> A";
     return "LIVRE";
 }
 
-// Verifica se um robô pode receber autorização agora (1 = sim, 0 = deve esperar)
+//  1 = sim, 0 = esperar)
 static int podeEntrar(Corredor *c, int sentido) {
     int oposto_esperando = (sentido == AB) ? c->espera_BA : c->espera_AB;
 
-    // 1. Corredor cheio (máximo de 3 robôs)
     if (c->dentro >= MAX_ROBOS) {
         return 0;
     }
 
-    // 2. Corredor ocupado no sentido contrário
     if (c->sentido != LIVRE && c->sentido != sentido) {
         return 0;
     }
 
-    // 3. Regra de justiça: se já passaram 3 deste lado e há fila no outro, cede a vez
+    // se já passaram 3 deste lado e há fila no outro, cede a vez
     if (c->sentido == sentido && oposto_esperando > 0 && c->passaram >= MAX_ROBOS) {
         return 0;
     }
@@ -30,7 +28,6 @@ static int podeEntrar(Corredor *c, int sentido) {
     return 1;
 }
 
-// Acorda até 'qtd' robôs que estão dormindo na fila escolhida
 static void acordarFila(pthread_cond_t *fila, int qtd) {
     for (int i = 0; i < qtd; i++) {
         pthread_cond_signal(fila);
@@ -64,7 +61,6 @@ void limparCorredor(Corredor *c) {
     sem_destroy(&c->sem_dados);
 }
 
-// Exibe a ocupação das 3 posições físicas (chamada sob proteção de sem_dados)
 void exibirEstado(Corredor *c) {
     int ocupadas = 0;
 
@@ -94,14 +90,12 @@ void solicitarAcesso(Corredor *c, int id, int sentido) {
 
     (*minha_fila_qtd)++;
 
-    // Enquanto não puder entrar, dorme na fila liberando o mutex
     while (!podeEntrar(c, sentido)) {
         pthread_cond_wait(minha_fila, &c->trava);
     }
 
     (*minha_fila_qtd)--;
 
-    // Reserva o sentido e contabiliza a entrada antes de liberar o mutex
     c->sentido = sentido;
     c->dentro++;
     c->passaram++;
@@ -110,10 +104,9 @@ void solicitarAcesso(Corredor *c, int id, int sentido) {
 }
 
 void entrarCorredor(Corredor *c, int id, int sentido) {
-    // Ocupa uma das 3 vagas do corredor
+    
     sem_wait(&c->vagas);
 
-    // Semáforo binário garante exclusão mútua no acesso ao vetor posicoes[]
     sem_wait(&c->sem_dados);
 
     for (int i = 0; i < MAX_ROBOS; i++) {
@@ -130,7 +123,7 @@ void entrarCorredor(Corredor *c, int id, int sentido) {
 }
 
 void sairCorredor(Corredor *c, int id) {
-    // Semáforo binário protege a remoção da posição e a atualização do total
+   
     sem_wait(&c->sem_dados);
 
     for (int i = 0; i < MAX_ROBOS; i++) {
@@ -146,12 +139,11 @@ void sairCorredor(Corredor *c, int id) {
 
     sem_post(&c->sem_dados);
 
-    // Devolve a vaga ao semáforo do corredor
     sem_post(&c->vagas);
 }
 
 void liberarAcesso(Corredor *c, int id, int sentido) {
-    (void) id; // Mantém a assinatura exigida sem gerar aviso de parâmetro não usado
+    (void) id; 
 
     pthread_mutex_lock(&c->trava);
 
@@ -164,20 +156,16 @@ void liberarAcesso(Corredor *c, int id, int sentido) {
     pthread_cond_t *fila_oposto = (sentido == AB) ? &c->fila_BA : &c->fila_AB;
 
     if (c->dentro == 0) {
-        // Último robô saiu: corredor ficou completamente vazio
         printf("\n[SISTEMA] Corredor liberado\n\n");
         c->passaram = 0;
 
         if (espera_oposto > 0) {
-            // Prioridade ao sentido oposto para evitar starvation
             c->sentido = oposto;
             acordarFila(fila_oposto, MAX_ROBOS);
         } else if (espera_mesmo > 0) {
-            // Ninguém no lado oposto: continua no mesmo sentido
             c->sentido = sentido;
             acordarFila(fila_mesmo, MAX_ROBOS);
         } else {
-            // Ninguém esperando: corredor fica livre
             c->sentido = LIVRE;
         }
     } else if (espera_mesmo > 0 && (espera_oposto == 0 || c->passaram < MAX_ROBOS)) {
